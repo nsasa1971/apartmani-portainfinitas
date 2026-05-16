@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>Apartmani Porta</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: #f2f4f8;
+            min-height: 100vh;
+            padding-bottom: 70px;
+        }
+
+        /* Header sa logom */
+        .app-header {
+            background: linear-gradient(135deg, #1a4d6b, #2a6d8f);
+            color: white;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .logo {
+            background: white;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            color: #1a4d6b;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .title-area {
+            flex: 1;
+        }
+
+        .title-area h1 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .title-area p {
+            font-size: 0.65rem;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .menu-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            color: white;
+            font-size: 1.4rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Side Menu */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: -280px;
+            width: 280px;
+            height: 100%;
+            background: white;
+            box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transition: left 0.25s ease;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .side-menu.open {
+            left: 0;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            z-index: 999;
+            display: none;
+        }
+
+        .menu-overlay.open {
+            display: block;
+        }
+
+        .menu-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #eef2f5;
+            margin-bottom: 12px;
+        }
+
+        .menu-header h3 {
+            color: #1a4d6b;
+            font-size: 1rem;
+        }
+
+        .menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #2c3e50;
+            text-decoration: none;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #f0f2f5;
+            cursor: pointer;
+        }
+
+        .menu-item:active {
+            background: #eef2fa;
+        }
+
+        /* Glavni sadržaj - kompaktan */
+        .main-content {
+            padding: 12px;
+        }
+
+        /* Kartice */
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid #e9edf2;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1a4d6b;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-left: 3px solid #2a6d8f;
+            padding-left: 10px;
+        }
+
+        /* Izveštaji u redu */
+        .reports-scroll {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding: 4px 0 8px;
+            scrollbar-width: thin;
+        }
+
+        .report-chip {
+            background: white;
+            border-radius: 20px;
+            padding: 8px 14px;
+            min-width: 130px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .report-chip .label {
+            font-size: 0.65rem;
+            color: #5a6e85;
+        }
+
+        .report-chip .value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1e4a76;
+        }
+
+        .chip-actions {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 6px;
+        }
+
+        .icon-btn-sm {
+            background: #eef2ff;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.6rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* Forme */
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        label {
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #4a5b7a;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 14px;
+            border: 1px solid #dce3ec;
+            font-size: 0.8rem;
+            background: white;
+        }
+
+        button {
+            background: #1e4a76;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-outline {
+            background: #eef2ff;
+            color: #1e293b;
+            margin-top: 6px;
+        }
+
+        .btn-danger {
+            background: #dc2626;
+        }
+
+        /* Grid za apartmane */
+        .apartments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .apt-card {
+            background: #fafcff;
+            border-radius: 16px;
+            padding: 10px;
+            border: 1px solid #eef2f8;
+            position: relative;
+        }
+
+        .apt-name {
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: #eef2ff;
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+
+        .delete-apt {
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            background: #fee2e2;
+            border: none;
+            border-radius: 20px;
+            width: 24px;
+            height: 24px;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+
+        .inline-edit {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .inline-edit input {
+            font-size: 0.7rem;
+            padding: 5px;
+        }
+
+        /* Kalendar - horizontalni scroll */
+        .calendar-wrapper {
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+
+        .rez-table {
+            font-size: 0.6rem;
+            border-collapse: collapse;
+            min-width: 500px;
+        }
+
+        .rez-table th, .rez-table td {
+            border: 1px solid #e2e8f0;
+            padding: 4px 6px;
+            text-align: center;
+        }
+
+        .rezervisan-cell { background: #fee2e2; }
+        .slobodan-cell { background: #e0f2e9; }
+
+        .add-new {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .add-new input {
+            flex: 1;
+        }
+
+        .add-new button {
+            width: auto;
+            padding: 8px 12px;
+        }
+
+        footer {
+            font-size: 0.6rem;
+            text-align: center;
+            color: #7c8ba0;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header sa logom -->
+    <div class="app-header">
+        <div class="logo">🏠</div>
+        <div class="title-area">
+            <h1>Apartmani Porta</h1>
+            <p>Upravljanje rezervacijama</p>
+        </div>
+        <button class="menu-btn" id="menuBtn">☰</button>
+    </div>
+
+    <!-- Side Menu -->
+    <div class="side-menu" id="sideMenu">
+        <div class="menu-header">
+            <h3>📋 Meni</h3>
+        </div>
+        <div class="menu-item" data-section="dashboard">
+            <span>📊</span> Kontrolna tabla
+        </div>
+        <div class="menu-item" data-section="bookings">
+            <span>📅</span> Nove rezervacije
+        </div>
+        <div class="menu-item" data-section="apartments">
+            <span>🏘️</span> Apartmani
+        </div>
+        <div class="menu-item" data-section="calendar">
+            <span>📆</span> Kalendar
+        </div>
+        <div class="menu-item" id="exportFullExcel">
+            <span>📎</span> Export rezervacija (Excel)
+        </div>
+        <div class="menu-item" id="clearAllData">
+            <span>🗑️</span> Obriši sve rezervacije
+        </div>
+    </div>
+    <div class="menu-overlay" id="menuOverlay"></div>
+
+    <!-- Glavni sadržaj -->
+    <div class="main-content" id="mainContent">
+        <!-- Izveštaji deo - horizontalni scroll -->
+        <div class="card">
+            <div class="card-title">💰 Izveštaji o zaradi</div>
+            <div class="reports-scroll" id="reportsContainer"></div>
+        </div>
+
+        <!-- Sekcija za rezervacije -->
+        <div id="bookingsSection" class="card">
+            <div class="card-title">📅 + Nova rezervacija</div>
+            <div class="form-group"><label>Apartman:</label><select id="apartmanSelect"></select></div>
+            <div class="form-group"><label>Od:</label><input type="date" id="startDate"></div>
+            <div class="form-group"><label>Do (uključivo):</label><input type="date" id="endDate"></div>
+            <div class="form-group"><label>Cena po noći (€):</label><input type="number" id="pricePerNight" value="55" step="5"></div>
+            <button id="addBookingBtn">➕ Dodaj rezervaciju</button>
+            <button id="sampleDataBtn" class="btn-outline">📊 Primer rezervacija</button>
+        </div>
+
+        <!-- Sekcija apartmani -->
+        <div id="apartmentsSection" class="card">
+            <div class="card-title">🏷️ Apartmani (klik na naziv za izmenu)</div>
+            <div id="apartmentsListContainer" class="apartments-grid"></div>
+            <div class="add-new">
+                <input type="text" id="newApartmentName" placeholder="Novi apartman">
+                <input type="number" id="newApartmentPrice" placeholder="Cena" value="50" style="width:80px">
+                <button id="addApartmentBtn">➕ Dodaj</button>
+            </div>
+        </div>
+
+        <!-- Kalendar -->
+        <div id="calendarSection" class="card">
+            <div class="card-title">📆 Kalendar (narednih 20 dana)</div>
+            <div class="calendar-wrapper" id="calendarTable"></div>
+        </div>
+        <footer>Podaci se čuvaju u browseru | Ⓒ Apartmani Porta</footer>
+    </div>
+
+    <script>
+        // Podaci
+        let apartments = [];
+        let bookings = [];
+        let nextId = 100;
+
+        function loadData() {
+            const storedApartments = localStorage.getItem("apartmani_porta_apts");
+            if(storedApartments) apartments = JSON.parse(storedApartments);
+            else {
+                apartments = [];
+                for(let i=1;i<=12;i++) apartments.push({ id: i, name: `Apartman ${i}`, basePrice: 45 + (i*3)%40 });
+                nextId = 100;
+            }
+            const storedBookings = localStorage.getItem("apartmani_porta_bookings");
+            if(storedBookings) bookings = JSON.parse(storedBookings);
+            else bookings = [];
+            let maxId = Math.max(...apartments.map(a=>a.id), 0);
+            nextId = maxId + 1;
+        }
+        function saveData() { localStorage.setItem("apartmani_porta_apts", JSON.stringify(apartments)); localStorage.setItem("apartmani_porta_bookings", JSON.stringify(bookings)); }
+
+        function addApartment(name, price) { if(!name.trim()) name=`Apartman ${nextId}`; apartments.push({ id: nextId++, name: name.trim(), basePrice: parseFloat(price)||55 }); saveData(); refreshAll(); }
+        function deleteApartment(id) { if(apartments.length===1){alert("Mora ostati bar jedan apartman");return;} apartments=apartments.filter(a=>a.id!==id); bookings=bookings.filter(b=>b.apartmentId!==id); saveData(); refreshAll(); }
+        function updateApartmentName(id,newName){ let apt=apartments.find(a=>a.id===id); if(apt){ apt.name=newName.trim()||`Apartman ${id}`; saveData(); refreshAll();} }
+        function updateApartmentPrice(id,newPrice){ let apt=apartments.find(a=>a.id===id); if(apt && newPrice>=10){ apt.basePrice=newPrice; saveData(); refreshAll(); } }
+
+        function toDate(str){ return new Date(str+"T00:00:00"); }
+        function addDays(date,days){ let d=new Date(date); d.setDate(d.getDate()+days); return d; }
+        function dateToStr(date){ return date.toISOString().slice(0,10); }
+        function overlaps(b1,b2){ let s1=toDate(b1.start),e1=toDate(b1.end),s2=toDate(b2.start),e2=toDate(b2.end); return !(e1<s2 || e2<s1); }
+        function isOverlapping(apartmentId,startStr,endStr,excludeId=null){ return bookings.some(b=>{ if(excludeId===b.id) return false; if(b.apartmentId!==apartmentId) return false; return overlaps(b,{start:startStr,end:endStr}); }); }
+        function addBooking(apartmentId,startStr,endStr,pricePerNight){ if(startStr>endStr){alert("Datum od > do");return false;} if(isOverlapping(apartmentId,startStr,endStr)){ alert("Termin je već rezervisan"); return false; } bookings.push({ id: Date.now()+Math.random(), apartmentId, start:startStr, end:endStr, pricePerNight }); saveData(); return true; }
+        function clearAllBookings(){ if(confirm("Obrisati sve rezervacije?")){ bookings=[]; saveData(); refreshAll(); } }
+        function sampleReservations(){ let today=new Date(); let aptIds=apartments.map(a=>a.id); if(aptIds[0]) addBooking(aptIds[0], dateToStr(addDays(today,2)), dateToStr(addDays(today,5)), apartments.find(a=>a.id===aptIds[0]).basePrice); if(aptIds[1]) addBooking(aptIds[1], dateToStr(addDays(today,10)), dateToStr(addDays(today,12)), apartments.find(a=>a.id===aptIds[1]).basePrice); if(aptIds[2]) addBooking(aptIds[2], dateToStr(addDays(today,15)), dateToStr(addDays(today,18)), apartments.find(a=>a.id===aptIds[2]).basePrice); alert("Dodati primeri"); refreshAll(); }
+
+        function calculateEarnings(startDateStr,endDateStr){ let total=0; let start=toDate(startDateStr), end=toDate(endDateStr); for(let b of bookings){ let bStart=toDate(b.start), bEnd=toDate(b.end); let overlapStart=new Date(Math.max(start,bStart)); let overlapEnd=new Date(Math.min(end,bEnd)); if(overlapStart<=overlapEnd){ let days=Math.round((overlapEnd-overlapStart)/(1000*60*60*24))+1; let nights=days-1; if(nights>0) total+=nights*b.pricePerNight; } } return total; }
+
+        function renderReports() {
+            const container = document.getElementById("reportsContainer");
+            let todayStr = dateToStr(new Date());
+            let daily = calculateEarnings(todayStr,todayStr);
+            let weekly = calculateEarnings(todayStr,dateToStr(addDays(new Date(),6)));
+            let monthly = calculateEarnings(todayStr,dateToStr(addDays(new Date(),29)));
+            let cStart = document.getElementById("customStart")?.value || todayStr;
+            let cEnd = document.getElementById("customEnd")?.value || dateToStr(addDays(new Date(),7));
+            let custom = calculateEarnings(cStart,cEnd);
+            container.innerHTML = `
+                <div class="report-chip"><div class="label">📆 Dnevna</div><div class="value">${daily}€</div><div class="chip-actions"><button class="icon-btn-sm" onclick="printReportHelper('daily', '${todayStr}', '${todayStr}')">🖨️</button><button class="icon-btn-sm" onclick="exportPDFHelper('daily', '${todayStr}', '${todayStr}')">PDF</button></div></div>
+                <div class="report-chip"><div class="label">📅 Nedeljna</div><div class="value">${weekly}€</div><div class="chip-actions"><button class="icon-btn-sm" onclick="printReportHelper('weekly', '${todayStr}', '${dateToStr(addDays(new Date(),6))}')">🖨️</button><button class="icon-btn-sm" onclick="exportPDFHelper('weekly', '${todayStr}', '${dateToStr(addDays(new Date(),6))}')">PDF</button></div></div>
+                <div class="report-chip"><div class="label">📆 Mesečna</div><div class="value">${monthly}€</div><div class="chip-actions"><button class="icon-btn-sm" onclick="printReportHelper('monthly', '${todayStr}', '${dateToStr(addDays(new Date(),29))}')">🖨️</button><button class="icon-btn-sm" onclick="exportPDFHelper('monthly', '${todayStr}', '${dateToStr(addDays(new Date(),29))}')">PDF</button></div></div>
+                <div class="report-chip"><div class="label">🎯 Prilagođeni</div><div class="value">${custom}€</div><div class="chip-actions"><input type="date" id="customStart" style="width:85px; padding:3px;"><input type="date" id="customEnd" style="width:85px; padding:3px;"><button class="icon-btn-sm" onclick="updateCustom()">OK</button><button class="icon-btn-sm" onclick="printCustom()">🖨️</button></div></div>
+            `;
+        }
+
+        window.printReportHelper = (type, s, e) => { let earn=calculateEarnings(s,e); let win=window.open('','_blank'); win.document.write(`<html><head><title>Izveštaj</title></head><body><h2>Izveštaj o zaradi</h2><p>Period: ${s} do ${e}</p><h3>Ukupno: ${earn}€</h3></body></html>`); win.print(); };
+        window.exportPDFHelper = (type, s, e) => { let earn=calculateEarnings(s,e); let div=document.createElement('div'); div.innerHTML=`<div style="padding:20px"><h2>Izveštaj</h2><p>${s} - ${e}</p><h3>Zarada: ${earn}€</h3></div>`; html2pdf().from(div).save(); };
+        window.updateCustom = () => { renderReports(); refreshAll(); };
+        window.printCustom = () => { let s=document.getElementById("customStart").value, e=document.getElementById("customEnd").value; if(s&&e){ let earn=calculateEarnings(s,e); let win=window.open('','_blank'); win.document.write(`<html><body><h2>Prilagođeni izveštaj</h2><p>${s} do ${e}</p><h3>Zarada: ${earn}€</h3></body></html>`); win.print(); } };
+
+        function renderApartments() {
+            const container = document.getElementById("apartmentsListContainer");
+            let html='';
+            for(let apt of apartments){
+                html+=`<div class="apt-card"><button class="delete-apt" data-id="${apt.id}">✖️</button><div class="apt-name" data-id="${apt.id}">🏠 ${apt.name.substring(0,18)} ✏️</div><div class="inline-edit" id="edit-${apt.id}" style="display:none;"><input type="text" id="name-${apt.id}" value="${apt.name.replace(/'/g, "\\'")}"><button class="save-name" data-id="${apt.id}">💾</button></div></div>`;
+            }
+            container.innerHTML=html;
+            document.querySelectorAll('.delete-apt').forEach(btn=>btn.addEventListener('click',(e)=>{ let id=parseInt(btn.dataset.id); deleteApartment(id); }));
+            for(let apt of apartments){
+                let nameDiv=document.querySelector(`.apt-name[data-id="${apt.id}"]`);
+                if(nameDiv) nameDiv.addEventListener('click',()=>{ document.getElementById(`edit-${apt.id}`).style.display='flex'; nameDiv.style.display='none'; });
+                let saveBtn=document.querySelector(`.save-name[data-id="${apt.id}"]`);
+                if(saveBtn) saveBtn.addEventListener('click',()=>{ let newName=document.getElementById(`name-${apt.id}`).value; updateApartmentName(apt.id,newName); });
+            }
+        }
+
+        function renderCalendar(){
+            let container=document.getElementById("calendarTable");
+            let today=new Date(); let dates=[];
+            for(let i=0;i<20;i++) dates.push(dateToStr(addDays(today,i)));
+            let html='<table class="rez-table"><thead><tr><th>Apt</th>';
+            for(let d of dates) html+=`<th>${d.slice(5)}</th>`;
+            html+=`</tr></thead><tbody>`;
+            for(let apt of apartments){
+                html+=`<tr><td style="font-weight:600;">${apt.name.slice(0,6)}</td>`;
+                for(let d of dates){
+                    let isReserved=bookings.some(b=>b.apartmentId===apt.id && toDate(d)>=toDate(b.start) && toDate(d)<=toDate(b.end));
+                    html+=`<td class="${isReserved?'rezervisan-cell':'slobodan-cell'}">${isReserved?'🔴':'🟢'}</td>`;
+                }
+                html+=`</tr>`;
+            }
+            html+=`</tbody></table>`;
+            container.innerHTML=html;
+        }
+
+        function fillSelects(){
+            let opts=''; for(let apt of apartments) opts+=`<option value="${apt.id}">${apt.name} (${apt.basePrice}€)</option>`;
+            document.getElementById("apartmanSelect").innerHTML=opts;
+        }
+
+        function refreshAll(){ fillSelects(); renderApartments(); renderCalendar(); renderReports(); }
+        function onAddBooking(){ let aptId=parseInt(document.getElementById("apartmanSelect").value); let s=document.getElementById("startDate").value, e=document.getElementById("endDate").value; let price=parseFloat(document.getElementById("pricePerNight").value); let apt=apartments.find(a=>a.id===aptId); if(isNaN(price)) price=apt?apt.basePrice:55; if(!s||!e){alert("Unesite datume");return;} addBooking(aptId,s,e,price); refreshAll(); }
+
+        // Menu funkcionalnost
+        const menuBtn=document.getElementById("menuBtn"), sideMenu=document.getElementById("sideMenu"), overlay=document.getElementById("menuOverlay");
+        function closeMenu(){ sideMenu.classList.remove("open"); overlay.classList.remove("open"); }
+        menuBtn.onclick=()=>{ sideMenu.classList.toggle("open"); overlay.classList.toggle("open"); };
+        overlay.onclick=closeMenu;
+        document.querySelectorAll(".menu-item[data-section]").forEach(item=>{ item.onclick=(e)=>{ let section=item.dataset.section; closeMenu(); } });
+        document.getElementById("exportFullExcel").onclick=()=>{ if(bookings.length===0) alert("Nema rezervacija"); else { let data=[["Apartman","Od","Do","Cena","Noći","Ukupno"]]; for(let b of bookings){ let apt=apartments.find(a=>a.id===b.apartmentId); let nights=Math.round((toDate(b.end)-toDate(b.start))/(86400000)); let total=nights*b.pricePerNight; data.push([apt?apt.name:`ID${b.apartmentId}`,b.start,b.end,b.pricePerNight,nights,total]); } let ws=XLSX.utils.aoa_to_sheet(data); let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Rezervacije"); XLSX.writeFile(wb,`rezervacije_${dateToStr(new Date())}.xlsx`); } };
+        document.getElementById("clearAllData").onclick=clearAllBookings;
+        document.getElementById("addBookingBtn").onclick=onAddBooking;
+        document.getElementById("sampleDataBtn").onclick=sampleReservations;
+        document.getElementById("addApartmentBtn").onclick=()=>{ let name=document.getElementById("newApartmentName").value; let price=parseFloat(document.getElementById("newApartmentPrice").value); addApartment(name,price); document.getElementById("newApartmentName").value=""; };
+
+        loadData(); refreshAll();
+        let today=new Date(); if(document.getElementById("customStart")){ document.getElementById("customStart").value=dateToStr(today); document.getElementById("customEnd").value=dateToStr(addDays(today,7)); }
+    </script>
+</body>
+</html>
